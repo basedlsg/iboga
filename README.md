@@ -1,64 +1,41 @@
 # Iboga
 
-This is a research project about one question:
+Can a coding agent learn from a mistake without keeping a rule that causes a different mistake later?
 
-> Can an AI agent learn a useful lesson from a mistake without saving a bad or overly broad rule?
+Iboga is a preliminary research benchmark and test harness for agent memory. A rule saved after one task can affect many later decisions, so the benchmark checks the evidence for the rule, its scope, and whether it still helps on follow-up tasks.
 
-The project does not train a new AI model. It wraps an existing agent in a process for recording failures, proposing lessons, checking those lessons, and testing whether they help on later tasks.
+## Method
 
-## The basic flow
+An external evaluator checks the agent’s first attempt against tests, an answer key, or observable state. After a failure, the agent proposes a narrow lesson supported by the available evidence. A separate reviewer checks the lesson, and a deterministic gate controls whether it can enter memory. Deferred and transfer tasks test whether the lesson helps later, while negative and interference probes look for harm from reusing it.
 
-1. An agent receives a task and some evidence.
-2. The agent makes a decision or proposes an action.
-3. An outside evaluator checks the result using tests, a hidden answer key, policy rules, environment state, or human review.
-4. If the result is wrong, Iboga asks the agent to study the failure and write a small, specific lesson.
-5. An independent reviewer checks that proposed lesson against the evidence.
-6. A memory gate controls whether any part of the lesson is allowed into future memory.
-7. Later tasks test whether the saved lesson helps without causing a new kind of mistake.
+## Preliminary results
 
-The central safety rule is simple: a mistake does not automatically become memory.
+The August 2026 judge qualification study compared two models on the same 109 synthetic examples. The set has 91 deliberately defective examples and 18 unmodified controls. All examples pass schema validation and the deterministic gate. In the rule-only condition, the judge sees the task, evidence, and proposed rule. In the whole-artifact condition, it reviews the broader response.
 
-## Main parts
+| Reviewer | Whole artifact, defective items approved | Rule only, defective items approved | Rule only, clean controls rejected |
+| --- | ---: | ---: | ---: |
+| GLM-4.7 Flash | 52/91 (57.1%) | 15/91 (16.5%) | 10/18 (55.6%) |
+| GLM-5 | 42/91 (46.2%) | 18/91 (19.8%) | 5/18 (27.8%) |
 
-- `reliability/` defines the neutral workflow contract, action checks, and reference pilot.
-- `iboga_experiment/` contains synthetic tasks and experiments about learning from failures.
-- `grimoire/` contains the experimental runtime, including Bardo state handling.
-- `iboga_experiment/curriculum_v04.py` runs experiments across a sequence of tasks.
-- `tests/` checks the current code and experiment fixtures.
-- `results/` stores experiment output.
+Both models approved fewer defective examples when review focused on the rule, and both rejected more clean controls. Neither met the study’s criterion of less than 5% false approvals. The set is synthetic, has only 18 controls, and is intentionally weighted toward defects. The results measure reviewer behavior on this set. Long-horizon improvement on real software tasks remains an open question.
 
-## Early result
+[Full findings and limitations](results/JUDGE-QUALIFICATION-FINDINGS.md) · [Data card](docs/DATA-CARD.md) · [Research protocol](research/IBOGA-EXPERIMENT-PROTOCOL-v2.0.md)
 
-In a qualification set containing 91 deliberately defective lessons, two model
-reviewers still approved 16.5% and 19.8% of the bad rules when judging the rule
-directly. When judging the broader artifact, false approvals increased to 57.1%
-and 46.2%. These are preliminary measurements of reviewer failure, not evidence
-that the protocol improves long-horizon agent performance.
+## Reproduce locally
 
-## Next benchmark phase
+Use Python 3.11 or later. The [reproduction guide](docs/REPRODUCIBILITY.md) shows how to regenerate the synthetic set, dry-run the judge harness, and recompute the table from the saved verdicts. All three checks run offline without credentials.
 
-The next phase starts with permissioned, de-identified software-engineering
-records—issues, code changes, tests, incidents, and expert annotations. A coding
-agent must turn that real source material into a validated dataset and then a
-synthetic extension. The evaluation will measure natural mistakes, controlled
-hidden defects, repair quality, lesson safety, and fresh-agent handoff across
-tasks lasting hours to simulated days or weeks.
+## Project layout
 
-## Run it
+- [`reliability/`](reliability/) contains the workflow contracts, action gate, and deterministic pilot.
+- [`iboga_experiment/`](iboga_experiment/) contains the synthetic tasks, qualification runs, and longitudinal experiments.
+- [`grimoire/`](grimoire/) contains the experimental runtime.
+- [`research/`](research/) and [`results/`](results/) contain the protocols and recorded outputs.
 
-```bash
-PYTHONPATH=. python -m reliability pilot
-PYTHONPATH=. python -m grimoire audit-stages
-PYTHONPATH=. python -m unittest discover -s tests -v
-```
+## Status and citation
 
-More detail:
+Iboga is public research software with preliminary results. The research protocol describes a follow-up benchmark based on permissioned, de-identified software-engineering records.
 
-- [`grimoire/README.md`](grimoire/README.md)
-- [`docs/PRODUCT.md`](docs/PRODUCT.md)
-- [`docs/DATA-CARD.md`](docs/DATA-CARD.md)
-- [`docs/BUYER-INTEGRATION.md`](docs/BUYER-INTEGRATION.md)
+To cite the software, use *Iboga* (2026), `basedlsg/iboga`, and the commit you used. For the judge qualification findings, cite the [August 2026 report and its archived run files](https://github.com/basedlsg/iboga/tree/bb87eb1b16432121b5e5859c15f4dd4bcd831c2f/results).
 
-## What this project currently proves
-
-It is a working research instrument for testing memory rules, checkers, and failure-recovery flows. Passing tests show that the code behaves as specified. They do not yet prove that the system makes real agents reliably better on long, real-world tasks.
+[MIT license](LICENSE)
